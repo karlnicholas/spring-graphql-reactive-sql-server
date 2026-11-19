@@ -1,0 +1,37 @@
+# IntelliJ HTTP Client samples. Start the app, then run a request from this file.
+# GraphiQL: http://localhost:8080/graphiql
+# Subscriptions are WebSocket, so open them in GraphiQL rather than here.
+
+### Authors and their books
+POST http://localhost:8080/graphql
+Content-Type: application/json
+
+{
+  "query": "query { authors { id firstName lastName books { title publishedYear } } }"
+}
+
+### One book, with author and reviews
+POST http://localhost:8080/graphql
+Content-Type: application/json
+
+{
+  "query": "query ($id: ID!) { book(id: $id) { title author { lastName } reviews { reviewer rating comment } } }",
+  "variables": { "id": "1" }
+}
+
+### Books whose title contains a word
+POST http://localhost:8080/graphql
+Content-Type: application/json
+
+{
+  "query": "query { books(titleContains: \"earthsea\") { id title } }"
+}
+
+### Create an author
+POST http://localhost:8080/graphql
+Content-Type: application/json
+
+{
+  "query": "mutation ($input: AuthorInput!) { createAuthor(input: $input) { id firstName lastName } }",
+  "variables": { "input": { "firstName": "Ada", "lastName": "Lovelace" } }
+}
