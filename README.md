@@ -1,6 +1,6 @@
 # Spring GraphQL on WebFlux and SQL Server
 
-A small reactive GraphQL API for a library catalog. HTTP and WebSocket run on Spring WebFlux. SQL runs through the [mssqllib](https://mssqllib.org/) R2DBC driver, `org.mssqllib.r2dbc.mssql:r2dbc-mssql:1.0.1`. Flyway creates the tables when the application starts.
+A small reactive GraphQL API for a library catalog. HTTP and WebSocket run on Spring WebFlux. SQL runs through the [mssqllib](https://mssqllib.org/) R2DBC driver, `org.mssqllib.r2dbc.mssql:r2dbc-mssql:1.0.2-SNAPSHOT`. Flyway creates the tables when the application starts.
 
 This is a local demo. It has no authentication. Do not expose it beyond a machine you trust.
 
@@ -19,8 +19,6 @@ GraphQL pays off when the client chooses a shape across related records. One fla
 One query can ask for a book, the author's name, and the reviews. The server loads the nested authors in one `SELECT` and the nested reviews in one `SELECT`, instead of querying once per book.
 
 Text columns are sized `NVARCHAR(n)`, not `NVARCHAR(MAX)`. This driver leaves `materializeLobs` off by default, and then it does not map `varchar(max)`, `nvarchar(max)`, `varbinary(max)`, or `xml` to `String`.
-
-Identity columns are `INT`. SQL Server labels a `BIGINT` result with type token `0x7F`. r2dbc-mssql 1.0.1 does not decode that token, so a `BIGINT` id cannot be read back. `INT` uses token `0x38`, which this version does decode.
 
 ## Queries, mutations, and subscriptions
 

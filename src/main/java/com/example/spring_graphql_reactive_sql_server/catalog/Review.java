@@ -6,8 +6,8 @@ package com.example.spring_graphql_reactive_sql_server.catalog;
  * The GraphQL {@code book} field is loaded separately.
  */
 public record Review(
-		Integer id,
-		Integer bookId,
+		Long id,
+		Long bookId,
 		String reviewer,
 		int rating,
 		String comment,

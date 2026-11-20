@@ -18,7 +18,6 @@ import reactor.core.publisher.Mono;
  * <p>
  * {@code :name} markers are Spring's. The connection metadata name is
  * {@code Microsoft SQL Server}, so Spring rewrites them to the driver's {@code @} markers.
- * Identity columns are {@code INT} because version 1.0.1 does not decode the {@code BIGINT} result token.
  */
 @Repository
 public class LibraryRepository {
@@ -41,7 +40,7 @@ public class LibraryRepository {
 				.all();
 	}
 
-	public Mono<Author> findAuthor(int id) {
+	public Mono<Author> findAuthor(long id) {
 		return databaseClient.sql("""
 				SELECT id, first_name, last_name
 				FROM dbo.author
@@ -53,7 +52,7 @@ public class LibraryRepository {
 				.next();
 	}
 
-	public Flux<Author> findAuthorsByIds(Collection<Integer> ids) {
+	public Flux<Author> findAuthorsByIds(Collection<Long> ids) {
 		if (ids.isEmpty()) {
 			return Flux.empty();
 		}
@@ -79,7 +78,7 @@ public class LibraryRepository {
 				.one();
 	}
 
-	public Mono<Author> updateAuthor(int id, String firstName, String lastName) {
+	public Mono<Author> updateAuthor(long id, String firstName, String lastName) {
 		return databaseClient.sql("""
 				UPDATE dbo.author
 				SET first_name = :firstName, last_name = :lastName
@@ -94,14 +93,14 @@ public class LibraryRepository {
 				.next();
 	}
 
-	public Mono<Long> deleteAuthor(int id) {
+	public Mono<Long> deleteAuthor(long id) {
 		return databaseClient.sql("DELETE FROM dbo.author WHERE id = :id")
 				.bind("id", id)
 				.fetch()
 				.rowsUpdated();
 	}
 
-	public Mono<Integer> countBooksByAuthor(int authorId) {
+	public Mono<Integer> countBooksByAuthor(long authorId) {
 		return databaseClient.sql("""
 				SELECT COUNT(*) AS book_count
 				FROM dbo.book
@@ -112,7 +111,7 @@ public class LibraryRepository {
 				.one();
 	}
 
-	public Flux<Book> findBooks(Integer authorId, String titleContains) {
+	public Flux<Book> findBooks(Long authorId, String titleContains) {
 		StringBuilder sql = new StringBuilder("""
 				SELECT id, title, isbn, published_year, author_id
 				FROM dbo.book
@@ -142,7 +141,7 @@ public class LibraryRepository {
 		return spec.map((row, metadata) -> mapBook(row)).all();
 	}
 
-	public Mono<Book> findBook(int id) {
+	public Mono<Book> findBook(long id) {
 		return databaseClient.sql("""
 				SELECT id, title, isbn, published_year, author_id
 				FROM dbo.book
@@ -154,7 +153,7 @@ public class LibraryRepository {
 				.next();
 	}
 
-	public Flux<Book> findBooksByIds(Collection<Integer> ids) {
+	public Flux<Book> findBooksByIds(Collection<Long> ids) {
 		if (ids.isEmpty()) {
 			return Flux.empty();
 		}
@@ -168,7 +167,7 @@ public class LibraryRepository {
 				.all();
 	}
 
-	public Flux<Book> findBooksByAuthorIds(Collection<Integer> authorIds) {
+	public Flux<Book> findBooksByAuthorIds(Collection<Long> authorIds) {
 		if (authorIds.isEmpty()) {
 			return Flux.empty();
 		}
@@ -183,7 +182,7 @@ public class LibraryRepository {
 				.all();
 	}
 
-	public Mono<Book> insertBook(String title, String isbn, int publishedYear, int authorId) {
+	public Mono<Book> insertBook(String title, String isbn, int publishedYear, long authorId) {
 		return bindIsbn(databaseClient.sql("""
 				INSERT INTO dbo.book (title, isbn, published_year, author_id)
 				OUTPUT INSERTED.id, INSERTED.title, INSERTED.isbn,
@@ -197,7 +196,7 @@ public class LibraryRepository {
 				.one();
 	}
 
-	public Mono<Book> updateBook(int id, String title, String isbn, int publishedYear, int authorId) {
+	public Mono<Book> updateBook(long id, String title, String isbn, int publishedYear, long authorId) {
 		return bindIsbn(databaseClient.sql("""
 				UPDATE dbo.book
 				SET title = :title, isbn = :isbn, published_year = :publishedYear, author_id = :authorId
@@ -214,14 +213,14 @@ public class LibraryRepository {
 				.next();
 	}
 
-	public Mono<Long> deleteBook(int id) {
+	public Mono<Long> deleteBook(long id) {
 		return databaseClient.sql("DELETE FROM dbo.book WHERE id = :id")
 				.bind("id", id)
 				.fetch()
 				.rowsUpdated();
 	}
 
-	public Flux<Review> findReviewsByBookIds(Collection<Integer> bookIds) {
+	public Flux<Review> findReviewsByBookIds(Collection<Long> bookIds) {
 		if (bookIds.isEmpty()) {
 			return Flux.empty();
 		}
@@ -236,7 +235,7 @@ public class LibraryRepository {
 				.all();
 	}
 
-	public Mono<Review> insertReview(int bookId, String reviewer, int rating, String comment) {
+	public Mono<Review> insertReview(long bookId, String reviewer, int rating, String comment) {
 		return databaseClient.sql("""
 				INSERT INTO dbo.review (book_id, reviewer, rating, comment)
 				OUTPUT INSERTED.id, INSERTED.book_id, INSERTED.reviewer,
@@ -251,7 +250,7 @@ public class LibraryRepository {
 				.one();
 	}
 
-	public Mono<Long> deleteReview(int id) {
+	public Mono<Long> deleteReview(long id) {
 		return databaseClient.sql("DELETE FROM dbo.review WHERE id = :id")
 				.bind("id", id)
 				.fetch()
@@ -279,31 +278,31 @@ public class LibraryRepository {
 	}
 
 	private static Author mapAuthor(Readable row) {
-		return new Author(intValue(row, "id"), text(row, "first_name"), text(row, "last_name"));
+		return new Author(longValue(row, "id"), text(row, "first_name"), text(row, "last_name"));
 	}
 
 	private static Book mapBook(Readable row) {
 		return new Book(
-				intValue(row, "id"),
+				longValue(row, "id"),
 				text(row, "title"),
 				row.get("isbn", String.class),
 				Objects.requireNonNull(row.get("published_year", Integer.class)),
-				intValue(row, "author_id"));
+				longValue(row, "author_id"));
 	}
 
 	private static Review mapReview(Readable row) {
 		LocalDateTime createdAt = Objects.requireNonNull(row.get("created_at", LocalDateTime.class));
 		return new Review(
-				intValue(row, "id"),
-				intValue(row, "book_id"),
+				longValue(row, "id"),
+				longValue(row, "book_id"),
 				text(row, "reviewer"),
 				Objects.requireNonNull(row.get("rating", Integer.class)),
 				text(row, "comment"),
 				CREATED_AT.format(createdAt));
 	}
 
-	private static int intValue(Readable row, String name) {
-		return Objects.requireNonNull(row.get(name, Integer.class), name);
+	private static long longValue(Readable row, String name) {
+		return Objects.requireNonNull(row.get(name, Long.class), name);
 	}
 
 	private static String text(Readable row, String name) {

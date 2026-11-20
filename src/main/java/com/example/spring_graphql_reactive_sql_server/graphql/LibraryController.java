@@ -45,17 +45,17 @@ public class LibraryController {
 	}
 
 	@QueryMapping
-	public Mono<Author> author(@Argument Integer id) {
+	public Mono<Author> author(@Argument Long id) {
 		return library.author(id);
 	}
 
 	@QueryMapping
-	public Flux<Book> books(@Argument Integer authorId, @Argument String titleContains) {
+	public Flux<Book> books(@Argument Long authorId, @Argument String titleContains) {
 		return library.books(authorId, titleContains);
 	}
 
 	@QueryMapping
-	public Mono<Book> book(@Argument Integer id) {
+	public Mono<Book> book(@Argument Long id) {
 		return library.book(id);
 	}
 
@@ -65,12 +65,12 @@ public class LibraryController {
 	}
 
 	@MutationMapping
-	public Mono<Author> updateAuthor(@Argument Integer id, @Argument AuthorInput input) {
+	public Mono<Author> updateAuthor(@Argument Long id, @Argument AuthorInput input) {
 		return library.updateAuthor(id, input);
 	}
 
 	@MutationMapping
-	public Mono<Boolean> deleteAuthor(@Argument Integer id) {
+	public Mono<Boolean> deleteAuthor(@Argument Long id) {
 		return library.deleteAuthor(id);
 	}
 
@@ -80,12 +80,12 @@ public class LibraryController {
 	}
 
 	@MutationMapping
-	public Mono<Book> updateBook(@Argument Integer id, @Argument BookInput input) {
+	public Mono<Book> updateBook(@Argument Long id, @Argument BookInput input) {
 		return library.updateBook(id, input);
 	}
 
 	@MutationMapping
-	public Mono<Boolean> deleteBook(@Argument Integer id) {
+	public Mono<Boolean> deleteBook(@Argument Long id) {
 		return library.deleteBook(id);
 	}
 
@@ -95,18 +95,18 @@ public class LibraryController {
 	}
 
 	@MutationMapping
-	public Mono<Boolean> deleteReview(@Argument Integer id) {
+	public Mono<Boolean> deleteReview(@Argument Long id) {
 		return library.deleteReview(id);
 	}
 
 	@SubscriptionMapping
-	public Flux<Review> reviewAdded(@Argument Integer bookId) {
+	public Flux<Review> reviewAdded(@Argument Long bookId) {
 		return library.reviewAdded(bookId);
 	}
 
 	@BatchMapping(typeName = "Author", field = "books")
 	public Mono<Map<Author, List<Book>>> authorBooks(List<Author> authors) {
-		List<Integer> ids = authors.stream().map(Author::id).toList();
+		List<Long> ids = authors.stream().map(Author::id).toList();
 		return library.booksByAuthorIds(ids)
 				.collect(Collectors.groupingBy(Book::authorId))
 				.map(byAuthor -> mapEach(authors, author -> byAuthor.getOrDefault(author.id(), List.of())));
@@ -114,7 +114,7 @@ public class LibraryController {
 
 	@BatchMapping(typeName = "Book", field = "author")
 	public Mono<Map<Book, Author>> bookAuthor(List<Book> books) {
-		List<Integer> ids = books.stream().map(Book::authorId).distinct().toList();
+		List<Long> ids = books.stream().map(Book::authorId).distinct().toList();
 		return library.authorsByIds(ids)
 				.collectMap(Author::id)
 				.map(byId -> {
@@ -131,7 +131,7 @@ public class LibraryController {
 
 	@BatchMapping(typeName = "Book", field = "reviews")
 	public Mono<Map<Book, List<Review>>> bookReviews(List<Book> books) {
-		List<Integer> ids = books.stream().map(Book::id).toList();
+		List<Long> ids = books.stream().map(Book::id).toList();
 		return library.reviewsByBookIds(ids)
 				.collect(Collectors.groupingBy(Review::bookId))
 				.map(byBook -> mapEach(books, book -> byBook.getOrDefault(book.id(), List.of())));
@@ -139,7 +139,7 @@ public class LibraryController {
 
 	@BatchMapping(typeName = "Review", field = "book")
 	public Mono<Map<Review, Book>> reviewBook(List<Review> reviews) {
-		List<Integer> ids = reviews.stream().map(Review::bookId).distinct().toList();
+		List<Long> ids = reviews.stream().map(Review::bookId).distinct().toList();
 		return library.booksByIds(ids)
 				.collectMap(Book::id)
 				.map(byId -> {

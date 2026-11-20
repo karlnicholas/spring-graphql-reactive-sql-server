@@ -39,15 +39,15 @@ public class LibraryService {
 		return repository.findAuthors();
 	}
 
-	public Mono<Author> author(int id) {
+	public Mono<Author> author(long id) {
 		return repository.findAuthor(id);
 	}
 
-	public Flux<Author> authorsByIds(Iterable<Integer> ids) {
+	public Flux<Author> authorsByIds(Iterable<Long> ids) {
 		return repository.findAuthorsByIds(asList(ids));
 	}
 
-	public Flux<Book> books(Integer authorId, String titleContains) {
+	public Flux<Book> books(Long authorId, String titleContains) {
 		String filter = null;
 		if (titleContains != null && !titleContains.isBlank()) {
 			filter = titleContains.trim();
@@ -58,26 +58,26 @@ public class LibraryService {
 		return repository.findBooks(authorId, filter);
 	}
 
-	public Mono<Book> book(int id) {
+	public Mono<Book> book(long id) {
 		return repository.findBook(id);
 	}
 
-	public Flux<Book> booksByIds(Iterable<Integer> ids) {
+	public Flux<Book> booksByIds(Iterable<Long> ids) {
 		return repository.findBooksByIds(asList(ids));
 	}
 
-	public Flux<Book> booksByAuthorIds(Iterable<Integer> authorIds) {
+	public Flux<Book> booksByAuthorIds(Iterable<Long> authorIds) {
 		return repository.findBooksByAuthorIds(asList(authorIds));
 	}
 
-	public Flux<Review> reviewsByBookIds(Iterable<Integer> bookIds) {
+	public Flux<Review> reviewsByBookIds(Iterable<Long> bookIds) {
 		return repository.findReviewsByBookIds(asList(bookIds));
 	}
 
 	/**
 	 * Reviews inserted after the caller subscribes. {@code bookId} null passes every review.
 	 */
-	public Flux<Review> reviewAdded(Integer bookId) {
+	public Flux<Review> reviewAdded(Long bookId) {
 		Flux<Review> events = reviewEvents.asFlux();
 		if (bookId == null) {
 			return events;
@@ -93,7 +93,7 @@ public class LibraryService {
 	}
 
 	@Transactional
-	public Mono<Author> updateAuthor(int id, AuthorInput input) {
+	public Mono<Author> updateAuthor(long id, AuthorInput input) {
 		String firstName = requiredText(input.firstName(), "firstName", NAME_MAX);
 		String lastName = requiredText(input.lastName(), "lastName", NAME_MAX);
 		return repository.updateAuthor(id, firstName, lastName)
@@ -101,7 +101,7 @@ public class LibraryService {
 	}
 
 	@Transactional
-	public Mono<Boolean> deleteAuthor(int id) {
+	public Mono<Boolean> deleteAuthor(long id) {
 		return repository.countBooksByAuthor(id)
 				.flatMap(count -> {
 					if (count > 0) {
@@ -118,18 +118,18 @@ public class LibraryService {
 		String title = requiredText(input.title(), "title", TITLE_MAX);
 		String isbn = optionalIsbn(input.isbn());
 		int publishedYear = publishedYear(input.publishedYear());
-		int authorId = requiredId(input.authorId(), "authorId");
+		long authorId = requiredId(input.authorId(), "authorId");
 		return repository.findAuthor(authorId)
 				.switchIfEmpty(Mono.error(new NotFoundException("Author " + authorId + " was not found.")))
 				.then(repository.insertBook(title, isbn, publishedYear, authorId));
 	}
 
 	@Transactional
-	public Mono<Book> updateBook(int id, BookInput input) {
+	public Mono<Book> updateBook(long id, BookInput input) {
 		String title = requiredText(input.title(), "title", TITLE_MAX);
 		String isbn = optionalIsbn(input.isbn());
 		int publishedYear = publishedYear(input.publishedYear());
-		int authorId = requiredId(input.authorId(), "authorId");
+		long authorId = requiredId(input.authorId(), "authorId");
 		return repository.findAuthor(authorId)
 				.switchIfEmpty(Mono.error(new NotFoundException("Author " + authorId + " was not found.")))
 				.then(repository.updateBook(id, title, isbn, publishedYear, authorId))
@@ -137,14 +137,14 @@ public class LibraryService {
 	}
 
 	@Transactional
-	public Mono<Boolean> deleteBook(int id) {
+	public Mono<Boolean> deleteBook(long id) {
 		return repository.deleteBook(id)
 				.flatMap(rows -> deleted(rows, "Book " + id + " was not found."));
 	}
 
 	@Transactional
 	public Mono<Review> createReview(ReviewInput input) {
-		int bookId = requiredId(input.bookId(), "bookId");
+		long bookId = requiredId(input.bookId(), "bookId");
 		String reviewer = requiredText(input.reviewer(), "reviewer", NAME_MAX);
 		int rating = rating(input.rating());
 		String comment = requiredText(input.comment(), "comment", COMMENT_MAX);
@@ -156,7 +156,7 @@ public class LibraryService {
 	}
 
 	@Transactional
-	public Mono<Boolean> deleteReview(int id) {
+	public Mono<Boolean> deleteReview(long id) {
 		return repository.deleteReview(id)
 				.flatMap(rows -> deleted(rows, "Review " + id + " was not found."));
 	}
@@ -204,18 +204,18 @@ public class LibraryService {
 		return rating;
 	}
 
-	private static int requiredId(Integer id, String field) {
+	private static long requiredId(Long id, String field) {
 		if (id == null) {
 			throw new InvalidInputException(field + " is required.");
 		}
 		return id;
 	}
 
-	private static Collection<Integer> asList(Iterable<Integer> ids) {
-		if (ids instanceof Collection<Integer> collection) {
+	private static Collection<Long> asList(Iterable<Long> ids) {
+		if (ids instanceof Collection<Long> collection) {
 			return collection;
 		}
-		List<Integer> copy = new ArrayList<>();
+		List<Long> copy = new ArrayList<>();
 		ids.forEach(copy::add);
 		return copy;
 	}
