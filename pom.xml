@@ -42,6 +42,10 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webflux</artifactId>
 		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
 		<!--
 		  mssqllib R2DBC driver. Do not also depend on io.r2dbc:r2dbc-mssql.
 		  Both register io.r2dbc.spi.ConnectionFactoryProvider.
@@ -50,7 +54,7 @@
 		<dependency>
 			<groupId>org.mssqllib.r2dbc.mssql</groupId>
 			<artifactId>r2dbc-mssql</artifactId>
-			<version>1.0.2</version>
+			<version>1.0.5</version>
 			<exclusions>
 				<exclusion>
 					<groupId>io.projectreactor</groupId>

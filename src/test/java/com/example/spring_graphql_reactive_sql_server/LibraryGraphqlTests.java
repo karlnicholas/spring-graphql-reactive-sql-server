@@ -11,9 +11,11 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureGraphQlTester;
 import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureHttpGraphQlTester;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
 import org.springframework.graphql.test.tester.GraphQlTester;
 import org.springframework.graphql.test.tester.HttpGraphQlTester;
 import org.springframework.r2dbc.core.DatabaseClient;
+import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Flux;
 import reactor.test.StepVerifier;
 
@@ -24,6 +26,7 @@ import reactor.test.StepVerifier;
 @SpringBootTest
 @AutoConfigureGraphQlTester
 @AutoConfigureHttpGraphQlTester
+@AutoConfigureWebTestClient
 class LibraryGraphqlTests {
 
 	@Autowired
@@ -32,6 +35,9 @@ class LibraryGraphqlTests {
 
 	@Autowired
 	private HttpGraphQlTester http;
+
+	@Autowired
+	private WebTestClient webClient;
 
 	@Autowired
 	private DatabaseClient databaseClient;
@@ -278,6 +284,34 @@ class LibraryGraphqlTests {
 		Thread.sleep(500);
 		createReview(bookId, "GraphqlTest Sam");
 		verifier.verify(Duration.ofSeconds(5));
+	}
+
+	@Test
+	void exposesActuatorHealthAndDiagnostics() {
+		webClient.get()
+				.uri("/actuator/health")
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody()
+				.jsonPath("$.status").isEqualTo("UP");
+
+		webClient.get()
+				.uri("/diagnostics/db")
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody()
+				.jsonPath("$.authMode").isEqualTo("SqlPassword")
+				.jsonPath("$.principal").isEqualTo("demographqlreactiveuser")
+				.jsonPath("$.databaseName").isEqualTo("demographqlreactive")
+				.jsonPath("$.spid").isNumber();
+
+		webClient.get()
+				.uri("/diagnostics/pool")
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody()
+				.jsonPath("$.pooled").isEqualTo(true)
+				.jsonPath("$.maxAllocatedSize").isEqualTo(4);
 	}
 
 	private String createAuthor(String firstName, String lastName) {

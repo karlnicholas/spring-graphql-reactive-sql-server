@@ -2,7 +2,7 @@
 
 A Spring Boot demonstration of a reactive GraphQL API on Microsoft SQL Server, and a working example of the [mssqllib](http://www.mssqllib.org) R2DBC driver.
 
-[mssqllib](http://www.mssqllib.org) is a public-domain R2DBC driver for SQL Server. It speaks TDS over JDK NIO sockets and Reactor. This project depends on [`org.mssqllib.r2dbc.mssql:r2dbc-mssql:1.0.2`](http://www.mssqllib.org). Installation, the current release, authentication, and the Spring Boot guide are on that site.
+[mssqllib](http://www.mssqllib.org) is a public-domain R2DBC driver for SQL Server. It speaks TDS over JDK NIO sockets and Reactor. This project depends on [`org.mssqllib.r2dbc.mssql:r2dbc-mssql:1.0.5`](http://www.mssqllib.org). Installation, the current release, authentication, and the Spring Boot guide are on that site.
 
 This is a local demo of a library catalog. It has no authentication. Keep it on a machine you trust.
 
@@ -69,6 +69,9 @@ mvnw.cmd spring-boot:run
 | HTTP endpoint | `POST http://localhost:8080/graphql` |
 | WebSocket subscriptions | `ws://localhost:8080/graphql` |
 | Printed schema | http://localhost:8080/graphql/schema |
+| DB diagnostics | http://localhost:8080/diagnostics/db |
+| Pool diagnostics | http://localhost:8080/diagnostics/pool |
+| Actuator health | http://localhost:8080/actuator/health |
 
 `requests.http` has a few calls for the IntelliJ HTTP Client. Open subscriptions in GraphiQL. The page uses the WebSocket endpoint.
 
