@@ -36,7 +36,7 @@ Deleting an author who still has books fails with a GraphQL error. Delete the bo
 
 ## Prerequisites
 
-- Java 21
+- Java 17
 - SQL Server listening on `localhost:1433`
 
 Create the database and a login that can create and write tables. This is the local setup `application.properties` expects:
