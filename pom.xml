@@ -54,7 +54,7 @@
 		<dependency>
 			<groupId>org.mssqllib.r2dbc.mssql</groupId>
 			<artifactId>r2dbc-mssql</artifactId>
-			<version>1.0.5</version>
+			<version>1.0.6</version>
 			<exclusions>
 				<exclusion>
 					<groupId>io.projectreactor</groupId>
