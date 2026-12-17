@@ -37,9 +37,43 @@ Deleting an author who still has books fails with a GraphQL error. Delete the bo
 ## Prerequisites
 
 - Java 17
-- SQL Server listening on `localhost:1433`
+- Docker Desktop (recommended — zero setup via `mvnw spring-boot:test-run` and `mvnw verify -Pit`, which automatically start `mcr.microsoft.com/mssql/server:2025-latest` via Testcontainers), **or** a standalone SQL Server listening on `localhost:1433` for `mvnw spring-boot:run`
 
-Create the database and a login that can create and write tables. This is the local setup `application.properties` expects:
+## Run with Docker (zero setup — recommended)
+
+With Docker Desktop running, start the application backed by an automatic SQL Server 2025 Testcontainer:
+
+```text
+mvnw spring-boot:test-run
+```
+
+On Windows:
+
+```text
+mvnw.cmd spring-boot:test-run
+```
+
+Or run `TestSpringGraphqlReactiveSqlServerApplication` directly from IntelliJ. Stopping the process automatically stops and removes the Docker container.
+
+## Build & integration tests
+
+`mvnw package` (and `mvnw test`) compiles and packages the application **without** starting Docker or requiring a running SQL Server.
+
+To run the Testcontainers integration suite (`LibraryGraphqlIT`) with Docker Desktop running:
+
+```text
+mvnw verify -Pit
+```
+
+On Windows:
+
+```text
+mvnw.cmd verify -Pit
+```
+
+## Run against a standalone SQL Server
+
+If you prefer an existing SQL Server on `localhost:1433`, create the database and a login that can create and write tables. This is the local setup `application.properties` expects:
 
 ```sql
 CREATE DATABASE demographqlreactive;
@@ -71,7 +105,9 @@ mvnw.cmd spring-boot:run
 | Printed schema | http://localhost:8080/graphql/schema |
 | DB diagnostics | http://localhost:8080/diagnostics/db |
 | Pool diagnostics | http://localhost:8080/diagnostics/pool |
+| Performance diagnostics | http://localhost:8080/diagnostics/performance |
 | Actuator health | http://localhost:8080/actuator/health |
+| Driver statement timer | http://localhost:8080/actuator/metrics/r2dbc.mssql.statement.execute |
 
 `requests.http` has a few calls for the IntelliJ HTTP Client. Open subscriptions in GraphiQL. The page uses the WebSocket endpoint.
 
@@ -167,10 +203,6 @@ subscription {
 
 Leave that running and send `createReview` from a second panel. `bookId` is optional. Without it, the stream includes every new review.
 
-## Tests
-
-`mvnw test` needs the same local database. The tests create rows whose names start with `GraphqlTest` and delete those rows afterward. They leave the seed catalog in place.
-
 ## The driver in this project
 
 The connection URL uses the mssqllib scheme `r2dbc:mssql://`. Host, port, and database are required. The driver id is `mssql`:
@@ -186,6 +218,16 @@ Keep `io.r2dbc:r2dbc-mssql` off this classpath. Both jars register an `io.r2dbc.
 `Statement.returnGeneratedValues` throws on this driver. Spring Data repository `save` of a new entity calls that method, so inserts in `LibraryRepository` use `DatabaseClient` SQL with `OUTPUT INSERTED` and read the new row from the result. The connection metadata name is `Microsoft SQL Server`, so Spring Data's `SqlServerDialect` rewrites `:name` markers to the driver's `@` markers.
 
 `reactor-core` is excluded from the driver dependency so Spring Boot's Reactor version is the one on the classpath. The pom uses `spring-boot-starter-data-r2dbc`, `spring-boot-starter-graphql`, and `spring-boot-starter-webflux`, so Boot starts the reactive server, serves GraphQL on that stack, and applies `spring.r2dbc.pool.*`.
+
+## Performance observability
+
+`R2dbcPerformanceConfiguration` registers `R2dbcPerformanceMonitor` on `TdsLibOptions.PERFORMANCE_LOG_CALLBACK` (`r2dbc-mssql` `1.0.9`). Driver timings (`CONNECTION`, `PRELOGIN`, `TLS_HANDSHAKE`, `LOGIN`, `STATEMENT_REQUEST_BUILD`, `STATEMENT_FIRST_SERVER_RESPONSE`, `STATEMENT_EXECUTE`) are recorded in Micrometer (`/actuator/metrics/r2dbc.mssql.*`, `/actuator/prometheus`) and summarized at `/diagnostics/performance` with zero observability dependencies inside the driver.
+
+To graph `r2dbc_mssql_*` metrics locally in Prometheus (`http://localhost:9090`) while the app is running:
+
+```powershell
+docker run --rm -p 9090:9090 -v "${PWD}\prometheus.yml:/etc/prometheus/prometheus.yml" prom/prometheus
+```
 
 More Spring Boot wiring, including Microsoft Entra login and GraphQL on WebFlux, is in the [mssqllib Spring Boot guide](http://www.mssqllib.org/spring.html).
 

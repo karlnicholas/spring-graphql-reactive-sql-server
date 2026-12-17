@@ -12,6 +12,7 @@ import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureG
 import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureHttpGraphQlTester;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
+import org.springframework.context.annotation.Import;
 import org.springframework.graphql.test.tester.GraphQlTester;
 import org.springframework.graphql.test.tester.HttpGraphQlTester;
 import org.springframework.r2dbc.core.DatabaseClient;
@@ -20,14 +21,18 @@ import reactor.core.publisher.Flux;
 import reactor.test.StepVerifier;
 
 /**
- * Runs against the local {@code demographqlreactive} database. Flyway creates the tables.
- * Rows created here use the {@code GraphqlTest} prefix and are deleted afterward.
+ * End-to-end WebFlux + GraphQL + R2DBC integration test backed by the SQL Server 2025
+ * Testcontainer from {@link TestcontainersConfiguration}. Flyway creates and seeds the tables.
+ *
+ * <p>Named {@code *IT} so default {@code mvn package} / {@code mvn test} stays free of Docker.
+ * Run with {@code mvn verify -Pit} or directly from IntelliJ.
  */
+@Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureGraphQlTester
 @AutoConfigureHttpGraphQlTester
 @AutoConfigureWebTestClient
-class LibraryGraphqlTests {
+class LibraryGraphqlIT {
 
 	@Autowired
 	@Qualifier("graphQlTester")
@@ -301,8 +306,8 @@ class LibraryGraphqlTests {
 				.expectStatus().isOk()
 				.expectBody()
 				.jsonPath("$.authMode").isEqualTo("SqlPassword")
-				.jsonPath("$.principal").isEqualTo("demographqlreactiveuser")
-				.jsonPath("$.databaseName").isEqualTo("demographqlreactive")
+				.jsonPath("$.principal").isNotEmpty()
+				.jsonPath("$.databaseName").isNotEmpty()
 				.jsonPath("$.spid").isNumber();
 
 		webClient.get()
@@ -312,6 +317,19 @@ class LibraryGraphqlTests {
 				.expectBody()
 				.jsonPath("$.pooled").isEqualTo(true)
 				.jsonPath("$.maxAllocatedSize").isEqualTo(4);
+
+		webClient.get()
+				.uri("/diagnostics/performance")
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody()
+				.jsonPath("$.enabled").isEqualTo(true)
+				.jsonPath("$.activities.STATEMENT_EXECUTE.count").isNumber();
+
+		webClient.get()
+				.uri("/actuator/metrics/r2dbc.mssql.statement.execute")
+				.exchange()
+				.expectStatus().isOk();
 	}
 
 	private String createAuthor(String firstName, String lastName) {
@@ -387,4 +405,5 @@ class LibraryGraphqlTests {
 	private static String uniqueLast() {
 		return "GraphqlTest" + Long.toUnsignedString(System.nanoTime());
 	}
+
 }
